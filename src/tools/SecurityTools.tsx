@@ -1008,11 +1008,11 @@ export function ComparePdfTool() {
 
       <div className="compare-grid">
         <div className="compare-pane">
-          <h3><span>Original</span><span style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>{leftFile?.name}</span></h3>
+          <h3><span>Original</span><span className="compare-filename" title={leftFile?.name}>{leftFile?.name}</span></h3>
           <canvas ref={cLeftRef} />
         </div>
         <div className="compare-pane">
-          <h3><span>Modified</span><span style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>{rightFile?.name}</span></h3>
+          <h3><span>Modified</span><span className="compare-filename" title={rightFile?.name}>{rightFile?.name}</span></h3>
           <canvas ref={cRightRef} />
         </div>
         <div className="compare-pane">

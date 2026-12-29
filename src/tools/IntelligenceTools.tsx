@@ -520,11 +520,11 @@ const STORAGE_KEY = 'localpdf_workflows_v1';
 
 const STEP_LABELS: Record<StepType, { label: string; hint: string; defaultParam: string }> = {
   rotate: { label: 'Rotate PDF', hint: 'Degrees (90, 180, 270)', defaultParam: '90' },
-  'page-numbers': { label: 'Add Page Numbers', hint: 'Position (bottom-center, bottom-right, top-right)', defaultParam: 'bottom-center' },
+  'page-numbers': { label: 'Add Page Numbers', hint: 'e.g. bottom-center', defaultParam: 'bottom-center' },
   watermark: { label: 'Add Text Watermark', hint: 'Watermark text', defaultParam: 'CONFIDENTIAL' },
-  compress: { label: 'Compress PDF', hint: 'Level (recommended, extreme, structural)', defaultParam: 'recommended' },
-  pdfa: { label: 'Convert to PDF/A', hint: 'Archive title (optional)', defaultParam: 'Archived Document' },
-  protect: { label: 'Protect with Password', hint: 'Password to lock output PDF', defaultParam: '' },
+  compress: { label: 'Compress PDF', hint: 'recommended / extreme', defaultParam: 'recommended' },
+  pdfa: { label: 'Convert to PDF/A', hint: 'Archive title', defaultParam: 'Archived Document' },
+  protect: { label: 'Protect with Password', hint: 'Password', defaultParam: '' },
 };
 
 export function WorkflowsTool() {
@@ -700,7 +700,7 @@ export function WorkflowsTool() {
             steps.map((s, idx) => (
               <div className="workflow-step-card" key={s.id}>
                 <span className="workflow-step-num">{idx + 1}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="workflow-step-body">
                   <strong>{STEP_LABELS[s.type].label}</strong>
                   <div style={{ marginTop: '0.35rem' }}>
                     <input

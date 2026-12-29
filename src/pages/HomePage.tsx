@@ -45,7 +45,7 @@ export function HomePage() {
             id="tool-search"
             type="search"
             className="home-search-input"
-            placeholder="Search 34 tools (merge, compress, OCR, redact)..."
+            placeholder="Search tools..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

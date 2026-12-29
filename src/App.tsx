@@ -165,7 +165,7 @@ export default function App() {
                 {CATEGORY_LABELS[currentTool.category]} &middot; 100% Local Processing
               </span>
             </div>
-            {renderTool(currentTool.id)}
+            <div key={currentTool.id}>{renderTool(currentTool.id)}</div>
           </div>
         ) : (
           <HomePage />
@@ -174,8 +174,8 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ShieldCheck size={17} color="var(--success)" aria-hidden="true" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+            <ShieldCheck size={17} color="var(--success)" aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               <strong>LocalPDF</strong> &mdash; Personal zero-upload PDF suite. All processing happens in your browser.
             </span>

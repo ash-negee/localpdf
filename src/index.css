@@ -1571,3 +1571,129 @@ progress.styled-progress::-moz-progress-bar {
     border-radius: 99px;
   }
 }
+
+/* ---------- Responsive & Overflow Hardening (320px – 1920px) ---------- */
+.summary-card,
+.summary-card h2,
+.summary-card h3,
+.summary-card p,
+.summary-card li,
+.field label,
+.field-label,
+.checkbox-row,
+.alert,
+.chip,
+.result-panel,
+.result-panel h2,
+.result-panel p,
+.tool-stage-title,
+.tool-stage-subtitle,
+.file-card-meta,
+.toolbar-inline strong,
+.option-card,
+.footer-inner {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.file-card,
+.summary-card,
+.compare-pane,
+.workflow-step-card,
+.toolbar-inline > *,
+.field {
+  min-width: 0;
+}
+
+.compare-pane h3 {
+  gap: 0.65rem;
+}
+
+.compare-filename {
+  color: var(--ink-muted);
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-search-wrap {
+  max-width: 520px;
+}
+
+.mega-menu-inner {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+
+.result-panel {
+  width: calc(100% - 2rem);
+  margin: 1.5rem auto 2.5rem;
+}
+
+.result-panel .btn-primary-large {
+  flex-wrap: wrap;
+  text-align: center;
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.compare-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+@media (max-width: 640px) {
+  .result-panel {
+    padding: 1.6rem 1.15rem;
+  }
+  .result-panel .btn-primary-large {
+    padding: 0.85rem 1.25rem;
+    font-size: 0.98rem;
+  }
+  .dropzone {
+    padding: 1.85rem 1rem;
+  }
+  .tool-empty-stage {
+    padding: 1.75rem 1rem 3rem;
+  }
+  .workbench-canvas {
+    padding: 1rem;
+  }
+  .workbench-sidebar {
+    padding: 1.1rem 1rem;
+  }
+  .summary-card {
+    padding: 1rem;
+  }
+  .privacy-strip {
+    padding: 1.25rem 1.1rem;
+  }
+  .tools-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  }
+}
+
+.workflow-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .workflow-step-card {
+    flex-wrap: wrap;
+    padding: 0.8rem;
+    gap: 0.65rem;
+  }
+  .workflow-step-body {
+    order: 4;
+    flex: 1 1 100%;
+  }
+  .workflow-step-card > div:nth-child(3) {
+    flex-direction: row !important;
+    margin-left: auto;
+  }
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
