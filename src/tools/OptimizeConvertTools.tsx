@@ -21,6 +21,7 @@ import {
   pdfToWord,
   powerpointToPdf,
   runOcrOnPdf,
+  sanitizeHtmlOffline,
   wordToPdf,
 } from '../lib/officeEngine';
 
@@ -231,7 +232,7 @@ export function RepairPdfTool() {
 export function OcrPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
-  const [lang, setLang] = useState('eng');
+  const [customLang, setCustomLang] = useState<{ code: string; name: string; data: Uint8Array } | null>(null);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -244,16 +245,27 @@ export function OcrPdfTool() {
     setBytes(await readFileBytes(files[0]));
   };
 
+  const loadCustomLang = async (f: File) => {
+    const data = await readFileBytes(f);
+    const code = f.name.replace(/\.traineddata(\.gz)?$/i, '') || 'custom';
+    setCustomLang({ code, name: f.name, data });
+  };
+
   const handleRun = async () => {
     if (!bytes || !file) return;
     setBusy(true);
     setError('');
     setProgress(0);
     try {
-      const out = await runOcrOnPdf(bytes, lang, (p, s) => {
-        setProgress(p);
-        setStatus(s);
-      });
+      const out = await runOcrOnPdf(
+        bytes,
+        'eng',
+        (p, s) => {
+          setProgress(p);
+          setStatus(s);
+        },
+        customLang ? { code: customLang.code, data: customLang.data } : undefined
+      );
       setResult({
         art: {
           blob: new Blob([new Uint8Array(out.pdfBytes)], { type: 'application/pdf' }),
@@ -324,7 +336,7 @@ export function OcrPdfTool() {
         <div className="summary-card">
           <h2 style={{ margin: 0 }}>{file.name}</h2>
           <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
-            All OCR recognition executes locally in WebAssembly. The first run downloads the selected language model and caches it in your browser.
+            All OCR recognition executes 100% locally in WebAssembly using self-hosted Tesseract files and the bundled English model — zero CDN or third-party requests.
           </p>
           {busy && (
             <div className="progress-wrap">
@@ -337,22 +349,39 @@ export function OcrPdfTool() {
       </div>
       <aside className="workbench-sidebar">
         <h2 className="sidebar-title">OCR language</h2>
+        <div className="alert alert-success">
+          <strong>{customLang ? `Custom: ${customLang.name}` : 'English (eng) — Built-in'}</strong>
+          <div style={{ fontSize: '0.78rem', marginTop: '0.2rem' }}>
+            {customLang ? 'Loaded directly from your disk in memory.' : 'Self-hosted on this site — zero external downloads.'}
+          </div>
+        </div>
         <div className="field">
-          <label htmlFor="ocr-lang">Document language</label>
-          <select id="ocr-lang" className="select" value={lang} onChange={(e) => setLang(e.target.value)}>
-            <option value="eng">English</option>
-            <option value="spa">Spanish</option>
-            <option value="fra">French</option>
-            <option value="deu">German</option>
-            <option value="ita">Italian</option>
-            <option value="por">Portuguese</option>
-            <option value="hin">Hindi</option>
-            <option value="nld">Dutch</option>
-            <option value="pol">Polish</option>
-            <option value="rus">Russian</option>
-            <option value="jpn">Japanese</option>
-            <option value="chi_sim">Chinese (Simplified)</option>
-          </select>
+          <span className="field-label">Need another language offline?</span>
+          <label className="btn-secondary" style={{ cursor: 'pointer', textAlign: 'center' }}>
+            Load local .traineddata file
+            <input
+              type="file"
+              accept=".traineddata,.gz"
+              className="visually-hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) loadCustomLang(f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {customLang && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setCustomLang(null)}
+            >
+              Revert to built-in English
+            </button>
+          )}
+          <p className="field-hint">
+            To guarantee zero 3rd-party requests, external language downloads are disabled. Provide any Tesseract <code>.traineddata</code> or <code>.traineddata.gz</code> file locally.
+          </p>
         </div>
         <div className="sidebar-footer">
           <button
@@ -722,11 +751,14 @@ export function HtmlToPdfTool() {
           />
         </div>
         <div className="field">
-          <span className="field-label">Live sandboxed preview</span>
+          <span className="field-label">Live sandboxed preview (offline CSP)</span>
           <iframe
             title="HTML document preview"
             sandbox=""
-            srcDoc={html}
+            srcDoc={(() => {
+              const { styles, bodyHtml } = sanitizeHtmlOffline(html);
+              return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:;"><style>${styles}</style></head><body>${bodyHtml}</body></html>`;
+            })()}
             style={{
               width: '100%',
               height: 300,

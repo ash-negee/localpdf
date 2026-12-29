@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { Eraser, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { Dropzone } from '../components/Dropzone';
 import { ResultPanel, type OutputArtifact } from '../components/ResultPanel';
-import { baseName, formatBytes, readFileBytes } from '../lib/format';
+import { baseName, dataUrlToBytes, formatBytes, readFileBytes } from '../lib/format';
 import {
   checkPdfEncrypted,
   flattenRedactedPages,
@@ -395,8 +395,7 @@ export function SignPdfTool() {
     setBusy(true);
     try {
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const res = await fetch(sigDataUrl);
-      const arr = new Uint8Array(await res.arrayBuffer());
+      const arr = dataUrlToBytes(sigDataUrl);
       const img = sigDataUrl.includes('image/png')
         ? await doc.embedPng(arr)
         : await doc.embedJpg(arr);

@@ -37,6 +37,21 @@ export async function readFileBytes(file: File): Promise<Uint8Array> {
   return new Uint8Array(buf);
 }
 
+/** Decode a base64 or URI-encoded data: URL purely in memory without calling fetch(). */
+export function dataUrlToBytes(dataUrl: string): Uint8Array {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) throw new Error('Invalid data URL.');
+  const header = dataUrl.slice(0, commaIdx);
+  const body = dataUrl.slice(commaIdx + 1);
+  if (/;base64/i.test(header)) {
+    const bin = atob(body);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  return new TextEncoder().encode(decodeURIComponent(body));
+}
+
 /**
  * Parse a human page range string such as "1-3, 5, 8-10" into sorted unique 0-based indices.
  */

@@ -15,7 +15,12 @@ A 100% browser-based, zero-upload PDF toolkit implementing all **33 iLovePDF too
 
 ## Privacy Guarantee
 
-Every file operation executes locally inside your browser using `pdf-lib`, `pdfjs-dist` (bundled worker — no CDN), `@pdfsmaller/pdf-encrypt-lite`, `@pdfsmaller/pdf-decrypt-lite`, `jszip`, `xlsx`, `mammoth`, `docx`, `pptxgenjs`, `html2canvas`, and `tesseract.js`.
+Every file operation executes locally inside your browser using `pdf-lib`, `pdfjs-dist` (bundled worker — no CDN), `@pdfsmaller/pdf-encrypt-lite`, `@pdfsmaller/pdf-decrypt-lite`, `jszip`, `xlsx`, `mammoth`, `docx`, `pptxgenjs`, `html2canvas`, and self-hosted `tesseract.js` (`public/tesseract/` including the English `eng.traineddata.gz` model).
+
+- **Browser-enforced Content Security Policy (`index.html`):** Blocks all outbound requests to external third-party internet domains (`default-src 'self'; connect-src 'self' data: blob: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:`).
+- **Offline HTML sanitization:** `HTML to PDF` strips scripts, event handlers, and external `http(s)` image/style URLs before previewing or rendering.
+- **Zero-upload OCR:** English OCR runs 100% locally with self-hosted assets; additional languages can be loaded from your disk via `.traineddata` / `.traineddata.gz`.
+- **Translate PDF:** Never sends text to any third-party cloud API (only calls an endpoint if you manually enter your own `localhost` / `127.0.0.1` LibreTranslate URL).
 
 ## Local Development
 

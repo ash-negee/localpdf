@@ -86,12 +86,12 @@ export function PrivacyDialog({ dialogRef }: PrivacyDialogProps) {
         </div>
 
         <div className="privacy-point">
-          <span className="privacy-point-icon" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }}>
+          <span className="privacy-point-icon" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
             <CheckCircle2 size={18} aria-hidden="true" />
           </span>
           <div>
-            <h3>Offline Note for OCR</h3>
-            <p>All core PDF tools work completely offline immediately. Only the <strong>OCR PDF</strong> tool downloads Tesseract language data when you first run OCR (cached by your browser afterwards).</p>
+            <h3>Self-Hosted OCR &amp; Strict CSP</h3>
+            <p>Even the <strong>OCR PDF</strong> worker, WebAssembly core, and English language model are self-hosted with this site — zero CDNs. A strict Content Security Policy instructs your browser to block all outbound requests to third-party internet domains.</p>
           </div>
         </div>
       </div>

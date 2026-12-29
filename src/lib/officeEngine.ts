@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
@@ -13,6 +13,46 @@ import {
   renderPageToCanvas,
   type ExtractedPageContent,
 } from './pdfjs';
+
+/** Strip scripts, event handlers, and external URLs so pasted HTML cannot phone home. */
+export function sanitizeHtmlOffline(html: string): { styles: string; bodyHtml: string } {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc
+    .querySelectorAll('script, iframe, object, embed, form, link, meta, base')
+    .forEach((el) => el.remove());
+
+  const isExternalUrl = (val: string) => /^(https?:)?\/\//i.test(val.trim());
+
+  doc.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name);
+      } else if ((name === 'src' || name === 'poster' || name === 'background') && isExternalUrl(attr.value)) {
+        el.removeAttribute(attr.name);
+      } else if (name === 'srcset') {
+        el.removeAttribute(attr.name);
+      } else if (name === 'style') {
+        el.setAttribute(
+          'style',
+          attr.value
+            .replace(/@import[^;]*;?/gi, '')
+            .replace(/url\(\s*['"]?(?:https?:)?\/\/[^)]*\)/gi, 'none')
+        );
+      }
+    }
+  });
+
+  const styles = Array.from(doc.querySelectorAll('style'))
+    .map((s) =>
+      (s.textContent || '')
+        .replace(/@import[^;]*;?/gi, '')
+        .replace(/url\(\s*['"]?(?:https?:)?\/\/[^)]*\)/gi, 'none')
+    )
+    .join('\n');
+
+  return { styles, bodyHtml: doc.body.innerHTML };
+}
 
 /** Convert HTML string into a multi-page PDF rendered entirely in the browser. */
 export async function htmlStringToPdf(html: string): Promise<Uint8Array> {
@@ -29,25 +69,14 @@ export async function htmlStringToPdf(html: string): Promise<Uint8Array> {
   host.style.lineHeight = '1.55';
   host.style.fontSize = '14px';
 
-  // Sanitize dangerous tags while preserving layout & basic inline styling
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll('script, iframe, object, embed, form').forEach((el) => el.remove());
-  // Strip inline event handlers
-  doc.querySelectorAll('*').forEach((el) => {
-    for (const attr of Array.from(el.attributes)) {
-      if (attr.name.toLowerCase().startsWith('on')) el.removeAttribute(attr.name);
-    }
-  });
-  const styles = Array.from(doc.querySelectorAll('style'))
-    .map((s) => s.textContent || '')
-    .join('\n');
+  const { styles, bodyHtml } = sanitizeHtmlOffline(html);
   if (styles) {
     const styleEl = document.createElement('style');
     styleEl.textContent = styles;
     host.appendChild(styleEl);
   }
   const contentWrap = document.createElement('div');
-  contentWrap.innerHTML = doc.body.innerHTML;
+  contentWrap.innerHTML = bodyHtml;
   host.appendChild(contentWrap);
   document.body.appendChild(host);
 
@@ -55,7 +84,8 @@ export async function htmlStringToPdf(html: string): Promise<Uint8Array> {
     const canvas = await html2canvas(host, {
       scale: 1.75,
       backgroundColor: '#ffffff',
-      useCORS: true,
+      useCORS: false,
+      allowTaint: false,
       logging: false,
     });
     return sliceCanvasIntoPdf(canvas);
@@ -549,17 +579,30 @@ export function summarizeTextLocal(rawText: string, sentenceRatio = 0.25): Summa
   };
 }
 
-/** Local OCR PDF using Tesseract.js — produces a real searchable PDF with invisible text layer */
+/** Local OCR PDF using self-hosted Tesseract.js — zero CDN requests */
 export async function runOcrOnPdf(
   bytes: Uint8Array,
   language: string,
-  onProgress?: (pct: number, status: string) => void
+  onProgress?: (pct: number, status: string) => void,
+  customLangData?: { code: string; data: Uint8Array }
 ): Promise<{ pdfBytes: Uint8Array; text: string }> {
   const { createWorker } = await import('tesseract.js');
-  const { StandardFonts, rgb } = await import('pdf-lib');
 
-  onProgress?.(0.05, 'Initializing local Tesseract OCR engine...');
-  const worker = await createWorker(language);
+  onProgress?.(0.05, 'Initializing self-hosted Tesseract OCR engine...');
+  const dirUrl = new URL(
+    'tesseract/',
+    window.location.origin + window.location.pathname.replace(/[^/]*$/, '')
+  ).href;
+
+  const langArg = customLangData ? customLangData : language;
+  const worker = await createWorker(langArg as unknown as string, 1, {
+    workerPath: `${dirUrl}worker.min.js`,
+    corePath: `${dirUrl}tesseract-core-lstm.wasm.js`,
+    langPath: `${dirUrl}lang`,
+    workerBlobURL: false,
+    gzip: true,
+    cacheMethod: 'none',
+  });
   const pdf = await openPdfJs(bytes);
   const outDoc = await PDFDocument.create();
   const font = await outDoc.embedFont(StandardFonts.Helvetica);

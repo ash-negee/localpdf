@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PDFDocument } from 'pdf-lib';
 import {
   ArrowDownAZ,
   ArrowLeft,
@@ -55,9 +56,7 @@ export function MergePdfTool() {
       for (const f of files) {
         const bytes = await readFileBytes(f);
         const thumbs = await renderPdfThumbnails(bytes, 200, 1);
-        const fullDoc = await import('pdf-lib').then((m) =>
-          m.PDFDocument.load(bytes, { ignoreEncryption: true })
-        );
+        const fullDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
         next.push({
           id: `${f.name}-${Date.now()}-${Math.random()}`,
           file: f,

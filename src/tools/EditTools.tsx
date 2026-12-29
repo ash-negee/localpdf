@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { Dropzone } from '../components/Dropzone';
 import { ResultPanel, type OutputArtifact } from '../components/ResultPanel';
-import { baseName, hexToRgbNormalized, readFileBytes } from '../lib/format';
+import { baseName, dataUrlToBytes, hexToRgbNormalized, readFileBytes } from '../lib/format';
 import {
   addPageNumbers,
   addWatermark,
@@ -1043,8 +1043,7 @@ export function EditPdfTool() {
             });
           }
         } else if (it.kind === 'image' && it.dataUrl) {
-          const resp = await fetch(it.dataUrl);
-          const arr = new Uint8Array(await resp.arrayBuffer());
+          const arr = dataUrlToBytes(it.dataUrl);
           const img = it.dataUrl.includes('image/png')
             ? await doc.embedPng(arr)
             : await doc.embedJpg(arr);
